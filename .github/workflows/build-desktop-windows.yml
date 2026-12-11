@@ -1,0 +1,51 @@
+name: Build RANGU Desktop (Windows)
+
+on:
+  push:
+    tags:
+      - "desktop-v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag da release (ex.: desktop-v1.0.0)"
+        required: false
+        default: "desktop-v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install
+
+      - name: Build Windows installer (.exe)
+        working-directory: desktop
+        run: npm run dist:win
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          name: RANGU Painel para Windows (${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }})
+          body: |
+            Instalador oficial do **RANGU Painel** para Windows (64-bit).
+
+            ### Como instalar
+            1. Baixe o arquivo **`RANGU-Painel-Setup.exe`** abaixo.
+            2. Execute o instalador (se o Windows exibir a tela azul de proteção na primeira vez, clique em **Mais informações** → **Executar assim mesmo**).
+            3. Abra o ícone **RANGU Painel** na Área de Trabalho, faça login e ligue a **Auto-impressão** em Pedidos.
+            4. As comandas sairão direto na sua impressora padrão do Windows sem abrir janelas de confirmação.
+          files: desktop/dist/RANGU-Painel-Setup.exe
+          make_latest: true
